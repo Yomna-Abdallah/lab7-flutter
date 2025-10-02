@@ -1,125 +1,82 @@
 import 'package:flutter/material.dart';
-// import 'package:convex_bottom_bar/convex_bottom_bar.dart';
-import 'package:dio/dio.dart';
+import 'package:provider/provider.dart';
+import 'package:day3/provider/user_provider.dart';
+import 'package:day3/provider/product_provider.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
+  Widget build(BuildContext context) {
+    final productProvider = Provider.of<ProductProvider>(context);
 
-class _HomeScreenState extends State<HomeScreen> {
-  List<String> categories = [];
-  List products = [];
-  bool isLoading = true;
-  String selectedCategory = '';
-
-  @override
-  void initState() {
-    super.initState();
-    fetchCategories();
-  }
-
-  // 🟠 1. جلب التصنيفات
-  Future<void> fetchCategories() async {
-    final dio = Dio();
-    final res = await dio.get('https://dummyjson.com/products/categories');
-
-    if (res.statusCode == 200) {
-      setState(() {
-        print(res.data); // شوفي شكل الداتا في الكونسول
-        categories = (res.data as List)
-            .map((cat) => cat['name'] as String)
-            .toList();
-        isLoading = false;
-      });
-      if (categories.isNotEmpty) {
-        fetchProductsByCategory(categories[0]);
-      }
-    }
-  }
-
-  // 🟠 2. دالة لجلب منتجات كاتيجوري معين (هنستخدمها بعدين)
-  Future<void> fetchProductsByCategory(String category) async {
-    setState(() {
-      isLoading = true;
-      selectedCategory = category;
-    });
-
-    final dio = Dio();
-    final res = await dio.get(
-      'https://dummyjson.com/products/category/$category',
-    );
-
-    if (res.statusCode == 200) {
-      setState(() {
-        products = res.data['products'];
-        isLoading = false;
-        // print("✅ Products for $category: ${res.data['products'].length}");
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext content) {
-    if (isLoading && products.isEmpty) {
+    if (productProvider.isLoading && productProvider.list.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: Text('Products')),
-        body: Center(child: CircularProgressIndicator()),
+        appBar: AppBar(title: const Text('Products')),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return DefaultTabController(
-      length: categories.length,
+      length: productProvider.categories.length,
       child: Scaffold(
         appBar: AppBar(
-          title: Text('Product'),
+          title: const Text('Products'),
+          actions: [
+            IconButton(
+              onPressed: () {
+                Provider.of<UserProvider>(context, listen: false).logout();
+                Navigator.pushReplacementNamed(context, "/login");
+              },
+              icon: const Icon(Icons.logout),
+            ),
+          ],
 
           bottom: TabBar(
             isScrollable: true,
-            tabs: categories.map((cat) => Tab(text: cat)).toList(),
+            tabs: productProvider.categories
+                .map((cat) => Tab(text: cat))
+                .toList(),
             onTap: (index) {
-              fetchProductsByCategory(categories[index]);
+              productProvider.getProductsByCategory(
+                productProvider.categories[index],
+              );
             },
           ),
         ),
-        body: isLoading
-            ? Center(child: CircularProgressIndicator())
+        body: productProvider.isLoading
+            ? const Center(child: CircularProgressIndicator())
             : GridView.builder(
-                padding: EdgeInsets.all(10),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                padding: const EdgeInsets.all(10),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
                   childAspectRatio: 0.7,
                 ),
-                itemCount: products.length,
+                itemCount: productProvider.list.length,
                 itemBuilder: (context, index) {
-                  final product = products[index];
-
+                  final product = productProvider.list[index];
                   return Card(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Image.network(
-                            product['thumbnail'],
+                            product.thumbnail,
                             fit: BoxFit.cover,
                             width: double.infinity,
                           ),
                         ),
                         Padding(
-                          padding: EdgeInsets.all(8.0),
-                          child: Text(
-                            product['title'],
-                          ),
+                          padding: const EdgeInsets.all(8.0),
+                          child: Text(product.title),
                         ),
                         Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 8.0),
+                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
                           child: Text(
-                            '\$${product['price']}',
-                            style: TextStyle(color: Colors.deepOrange),
+                            '\$${product.price}',
+                            style: const TextStyle(color: Colors.deepOrange),
                           ),
                         ),
                       ],

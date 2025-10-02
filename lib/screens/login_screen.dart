@@ -1,25 +1,20 @@
+
+import 'package:day3/provider/user_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:form_builder_validators/form_builder_validators.dart';
-import 'home_screen.dart';
+import 'package:provider/provider.dart';
 import 'register_screen.dart';
-import 'package:dio/dio.dart';
 
-class LoginScreen extends StatefulWidget {
+
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
-}
-
-class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormBuilderState>();
-
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-
-  @override
   Widget build(BuildContext context) {
+
+    final userProvider = Provider.of<UserProvider>(context);
+
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
@@ -62,13 +57,13 @@ class _LoginScreenState extends State<LoginScreen> {
               Padding(
                 padding: const EdgeInsets.all(8.0),
                 child: FormBuilder(
-                  key: _formKey,
+                  key: userProvider.formKey,
                   child: Column(
                     children: [
                       // Username
                       FormBuilderTextField(
                         name: 'username',
-                        controller: _emailController,
+                        controller: userProvider.usernmaeController,
                         decoration: InputDecoration(
                           labelText: 'Username',
                           prefixIcon: Icon(Icons.person,
@@ -89,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       // Password
                       FormBuilderTextField(
                         name: 'password',
-                        controller: _passwordController,
+                        controller: userProvider.passwordController,
                         obscureText: true,
                         decoration: InputDecoration(
                           labelText: 'Enter Password',
@@ -135,48 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: ElevatedButton(
                           onPressed: () async {
-                            if (_formKey.currentState!.validate()) {
-                              try {
-                                final dio = Dio();
-
-                                final response = await dio.post(
-                                  'https://dummyjson.com/auth/login',
-                                  data: {
-                                    'username':
-                                        _emailController.text.trim(),
-                                    'password':
-                                        _passwordController.text.trim(),
-                                  },
-                                  options: Options(
-                                    headers: {
-                                      'Content-Type': 'application/json'
-                                    },
-                                  ),
-                                );
-
-                                if (response.statusCode == 200) {
-                                  final data = response.data;
-                                  print('Login successful');
-                                  print('Token: ${data['token']}');
-
-                                  Navigator.pushReplacement(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => const HomeScreen(),
-                                    ),
-                                  );
-                                }
-                              } on DioException catch (e) {
-                                String message = "Login failed";
-                                if (e.response != null) {
-                                  message = e.response?.data['message'] ??
-                                      "Invalid username or password";
-                                }
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(message)),
-                                );
-                              }
-                            }
+                            await userProvider.login(context);
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.transparent,

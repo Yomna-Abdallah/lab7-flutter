@@ -38,6 +38,9 @@ dependencies:
   form_builder_validators: ^11.2.0
   convex_bottom_bar: ^3.2.0
   dio: ^5.9.0
+  pretty_dio_logger: ^1.4.0
+  shared_preferences: ^2.5.3
+  provider: ^6.1.5+1
 
 dev_dependencies:
   flutter_test:
